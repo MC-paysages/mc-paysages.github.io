@@ -18,7 +18,7 @@ export const CONTACT = {
 // Clé Web3Forms (gratuite) : les demandes de devis arrivent directement par email.
 // La créer sur https://web3forms.com avec l'adresse MCPaysagepro@outlook.fr, puis la coller ici.
 // Laisser vide : le formulaire ouvre alors la messagerie du visiteur (mode de secours).
-export const WEB3FORMS_KEY = ''
+export const WEB3FORMS_KEY = 'e0ddad6e-e650-41a7-83f4-cf3c8da96eab'
 
 export const NAV = [
   { label: 'Savoir-faire', href: '#services' },
