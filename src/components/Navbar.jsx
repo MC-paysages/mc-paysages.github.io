@@ -40,12 +40,12 @@ export default function Navbar() {
         >
           <Logo light={light} />
 
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigation principale">
+          <nav className="hidden items-center gap-1 xl:flex" aria-label="Navigation principale">
             {NAV.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
-                className={`group relative rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                className={`group relative whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                   light ? 'text-lin/85 hover:text-white' : 'text-encre/75 hover:text-foret'
                 }`}
               >
@@ -77,7 +77,7 @@ export default function Navbar() {
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
-              className={`grid h-11 w-11 place-items-center rounded-full transition-colors lg:hidden ${
+              className={`grid h-11 w-11 place-items-center rounded-full transition-colors xl:hidden ${
                 light ? 'text-lin hover:bg-white/10' : 'text-foret hover:bg-foret/5'
               }`}
             >
@@ -94,7 +94,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-4 mt-2 rounded-3xl border border-trait bg-lin/95 p-6 shadow-2xl backdrop-blur-xl sm:mx-6 lg:hidden"
+            className="mx-4 mt-2 rounded-3xl border border-trait bg-lin/95 p-6 shadow-2xl backdrop-blur-xl sm:mx-6 xl:hidden"
           >
             <nav className="flex flex-col" aria-label="Navigation mobile">
               {NAV.map((item, i) => (
