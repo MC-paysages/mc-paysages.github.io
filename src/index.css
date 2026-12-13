@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --color-lin: #F7F8F5;
+  --color-trait: #E2E8DF;
+  --color-foret: #1B3B2B;
+  --color-foret-900: #122A1E;
+  --color-feuille: #4A8B3B;
+  --color-feuille-300: #9CC98A;
+  --color-bois: #B87D4B;
+  --color-bois-200: #E9D3BE;
+  --color-encre: #16211B;
+  --color-mousse: #5B6B61;
+
+  --font-serif: "Fraunces Variable", "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans Variable", "DM Sans", system-ui, sans-serif;
+
+  --ease-nature: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-marquee: marquee 38s linear infinite;
+  --animate-marquee-reverse: marquee 46s linear infinite reverse;
+  --animate-kenburns: kenburns 24s ease-in-out infinite alternate;
+  --animate-shimmer: shimmer 1.8s linear infinite;
+
+  @keyframes marquee {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+  @keyframes kenburns {
+    from { transform: scale(1.04) translate3d(0, 0, 0); }
+    to { transform: scale(1.16) translate3d(-1.5%, -1%, 0); }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-lin text-encre font-sans antialiased;
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, .font-serif {
+    font-variation-settings: "SOFT" 50, "WONK" 0;
+  }
+  ::selection {
+    background: var(--color-feuille);
+    color: white;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-feuille);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  section[id] {
+    scroll-margin-top: 5rem;
+  }
+}
+
+@layer utilities {
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  }
+  .text-balance { text-wrap: balance; }
+  .text-pretty { text-wrap: pretty; }
+  .mask-fade-x {
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
