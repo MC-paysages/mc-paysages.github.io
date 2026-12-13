@@ -35,10 +35,14 @@ Conseil : exporter en `.webp`, 1400 px maximum sur le grand côté.
 
 ## Formulaire de devis
 
-Le formulaire ne nécessite aucun serveur : à l'envoi, il ouvre la messagerie du visiteur avec un email
-pré-rempli vers MCPaysagepro@outlook.fr (besoin, surface, ville, téléphone). Pour recevoir les demandes
-directement sans passer par la messagerie du visiteur, on peut brancher un service comme Formspree ou
-Web3Forms dans la fonction `submit` de `src/components/Contact.jsx`.
+Les demandes sont envoyées directement par email à MCPaysagepro@outlook.fr grâce à Web3Forms (gratuit).
+
+1. Aller sur https://web3forms.com, saisir MCPaysagepro@outlook.fr et cliquer sur « Create Access Key ».
+2. Copier la clé reçue par email dans `WEB3FORMS_KEY` de `src/data/site.js`.
+3. Envoyer la modification : le site se met à jour tout seul.
+
+Sans clé, le formulaire ouvre la messagerie du visiteur avec un email pré-rempli (mode de secours).
+En cas d'échec d'envoi, le visiteur voit un message avec le téléphone et un lien email.
 
 ## Structure
 

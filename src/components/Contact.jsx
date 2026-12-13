@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, Check, Mail, MapPin, Phone, RotateCcw, Ruler, Send, User } from 'lucide-react'
+import { ArrowRight, AtSign, Check, Loader2, Mail, MapPin, Phone, RotateCcw, Ruler, Send, User } from 'lucide-react'
 import Icon from './Icon'
-import { CONTACT, NEEDS, SURFACES } from '../data/site'
+import { CONTACT, NEEDS, SURFACES, WEB3FORMS_KEY } from '../data/site'
 
 const EASE = [0.22, 1, 0.36, 1]
 
@@ -19,6 +19,7 @@ function buildMailto(form) {
     `Ville : ${form.ville}`,
     `Nom : ${form.nom || 'Non précisé'}`,
     `Téléphone : ${form.tel}`,
+    `Email : ${form.email || 'Non précisé'}`,
     '',
     form.message ? `Précisions : ${form.message}` : '',
     '',
@@ -27,7 +28,9 @@ function buildMailto(form) {
   return `${CONTACT.emailHref}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
 
-const EMPTY = { needs: [], surface: '', ville: '', nom: '', tel: '', message: '' }
+const EMPTY = { needs: [], surface: '', ville: '', nom: '', tel: '', email: '', message: '', botcheck: false }
+
+const needLabels = (ids) => NEEDS.filter((n) => ids.includes(n.id)).map((n) => n.label).join(', ')
 
 function Field({ icon: I, label, error, children }) {
   return (
@@ -56,6 +59,7 @@ export default function Contact() {
   const [form, setForm] = useState(EMPTY)
   const [errors, setErrors] = useState({})
   const [sent, setSent] = useState(false)
+  const [status, setStatus] = useState('idle') // idle | sending | ok | mail | error
   const [mailto, setMailto] = useState('')
 
   // Pré-sélection depuis les cartes "Savoir-faire"
@@ -69,19 +73,55 @@ export default function Contact() {
   const toggleNeed = (id) =>
     setForm((f) => ({ ...f, needs: f.needs.includes(id) ? f.needs.filter((n) => n !== id) : [...f.needs, id] }))
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     const err = {}
     if (!form.needs.length) err.needs = 'Choisissez au moins un besoin.'
     if (!form.ville.trim()) err.ville = 'Indiquez la ville du chantier.'
     if (!/^(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}$/.test(form.tel.trim())) err.tel = 'Numéro de téléphone invalide (ex : 06 12 34 56 78).'
     setErrors(err)
+    if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) err.email = 'Adresse email invalide.'
+    setErrors(err)
     if (Object.keys(err).length) return
     const link = buildMailto(form)
     setMailto(link)
-    setSent(true)
-    // Ouvre la messagerie avec le message pré-rempli
-    window.location.href = link
+
+    // Mode de secours sans clé : ouverture de la messagerie du visiteur
+    if (!WEB3FORMS_KEY) {
+      setStatus('mail')
+      setSent(true)
+      window.location.href = link
+      return
+    }
+
+    // Envoi direct : la demande arrive dans la boîte MCPaysagepro@outlook.fr
+    setStatus('sending')
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: `Nouvelle demande de devis : ${needLabels(form.needs)} (${form.ville})`,
+          from_name: 'Site MC Paysages',
+          ...(form.email.trim() ? { replyto: form.email.trim() } : {}),
+          botcheck: form.botcheck,
+          Besoin: needLabels(form.needs),
+          'Surface estimée': form.surface || 'Non précisée',
+          Ville: form.ville,
+          Nom: form.nom || 'Non précisé',
+          Téléphone: form.tel,
+          Email: form.email || 'Non précisé',
+          Précisions: form.message || 'Aucune',
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) throw new Error(data.message || 'Envoi impossible')
+      setStatus('ok')
+      setSent(true)
+    } catch {
+      setStatus('error')
+    }
   }
 
   return (
@@ -228,11 +268,25 @@ export default function Contact() {
                     <Field icon={User} label="Nom">
                       <input value={form.nom} onChange={set('nom')} autoComplete="name" placeholder="Prénom et nom" className="w-full bg-transparent py-3.5 text-encre outline-none placeholder:text-encre/35" />
                     </Field>
-                    <Field icon={Send} label="Précisions">
-                      <input value={form.message} onChange={set('message')} placeholder="Ex : haie de 20 m, terrasse à nettoyer" className="w-full bg-transparent py-3.5 text-encre outline-none placeholder:text-encre/35" />
+                    <Field icon={AtSign} label="Email (pour recevoir le devis)" error={errors.email}>
+                      <input value={form.email} onChange={set('email')} type="email" inputMode="email" autoComplete="email" placeholder="vous@exemple.fr" className="w-full bg-transparent py-3.5 text-encre outline-none placeholder:text-encre/35" />
                     </Field>
+                    <div className="sm:col-span-2"><Field icon={Send} label="Précisions">
+                      <input value={form.message} onChange={set('message')} placeholder="Ex : haie de 20 m à tailler, terrasse à nettoyer" className="w-full bg-transparent py-3.5 text-encre outline-none placeholder:text-encre/35" />
+                    </Field></div>
+                    <input type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" checked={form.botcheck} onChange={(e) => setForm((f) => ({ ...f, botcheck: e.target.checked }))} />
                   </div>
                 </div>
+
+                <AnimatePresence>
+                  {status === 'error' && (
+                    <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                      L’envoi n’a pas abouti (connexion ?). Vous pouvez réessayer, nous appeler au{' '}
+                      <a href={CONTACT.phoneHref} className="font-semibold underline">{CONTACT.phoneDisplay}</a> ou{' '}
+                      <a href={mailto} className="font-semibold underline">envoyer la demande par email</a>.
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <div className="flex flex-col gap-4 border-t border-trait pt-6 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-xs leading-relaxed text-mousse sm:max-w-xs">
@@ -240,12 +294,16 @@ export default function Contact() {
                   </p>
                   <motion.button
                     type="submit"
+                    disabled={status === 'sending'}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.97 }}
                     className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-feuille px-7 py-4 font-semibold whitespace-nowrap text-white shadow-[0_18px_40px_-14px_rgba(74,139,59,0.9)] transition-colors hover:bg-foret"
                   >
-                    Recevoir mon devis gratuit
-                    <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                    {status === 'sending' ? (
+                      <>Envoi en cours <Loader2 className="h-5 w-5 animate-spin" /></>
+                    ) : (
+                      <>Recevoir mon devis gratuit <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" /></>
+                    )}
                   </motion.button>
                 </div>
               </motion.form>
@@ -263,21 +321,24 @@ export default function Contact() {
                   <motion.path d="M25 41l10 10 20-22" fill="none" stroke="#4A8B3B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.6, ease: EASE }} />
                 </motion.svg>
                 <motion.h3 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }} className="mt-8 font-serif text-4xl font-light text-foret">
-                  Votre demande est prête !
+                  {status === 'ok' ? 'Demande envoyée, merci !' : 'Votre demande est prête !'}
                 </motion.h3>
                 <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.95 }} className="mt-4 max-w-md leading-relaxed text-mousse">
-                  Votre messagerie s’est ouverte avec le message pré-rempli : il ne reste qu’à l’envoyer. Si rien ne
-                  s’est ouvert, utilisez le bouton ci-dessous ou appelez-nous directement.
+                  {status === 'ok'
+                    ? 'Votre demande de devis est bien arrivée chez MC Paysages. Nous vous recontactons très rapidement. Pour une urgence, appelez-nous directement.'
+                    : 'Votre messagerie s’est ouverte avec le message pré-rempli : il ne reste qu’à l’envoyer. Si rien ne s’est ouvert, utilisez le bouton ci-dessous ou appelez-nous directement.'}
                 </motion.p>
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }} className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <a href={mailto} className="inline-flex items-center justify-center gap-2 rounded-full bg-feuille px-6 py-3.5 font-semibold text-white transition-colors hover:bg-foret">
-                    <Mail className="h-4 w-4" /> Envoyer à {CONTACT.email}
-                  </a>
+                  {status !== 'ok' && (
+                    <a href={mailto} className="inline-flex items-center justify-center gap-2 rounded-full bg-feuille px-6 py-3.5 font-semibold text-white transition-colors hover:bg-foret">
+                      <Mail className="h-4 w-4" /> Envoyer à {CONTACT.email}
+                    </a>
+                  )}
                   <a href={CONTACT.phoneHref} className="inline-flex items-center justify-center gap-2 rounded-full border border-foret/15 px-6 py-3.5 font-semibold text-foret transition-colors hover:bg-lin">
                     <Phone className="h-4 w-4" /> {CONTACT.phoneDisplay}
                   </a>
                 </motion.div>
-                <button onClick={() => { setSent(false); setForm(EMPTY) }} className="mt-8 inline-flex items-center gap-2 text-sm font-medium text-mousse hover:text-foret">
+                <button onClick={() => { setSent(false); setStatus('idle'); setForm(EMPTY) }} className="mt-8 inline-flex items-center gap-2 text-sm font-medium text-mousse hover:text-foret">
                   <RotateCcw className="h-3.5 w-3.5" /> Nouvelle demande
                 </button>
               </motion.div>
